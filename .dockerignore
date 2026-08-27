@@ -1,0 +1,18 @@
+# 排除无关文件
+.git
+.gitignore
+*.md
+!README.md
+BUG_CATALOG.md
+.idea
+.vscode
+*.exe
+*.test
+*.log
+tmp/
+testdata/
+tests/
+benchmarks/
+docker-compose*.yml
+.dockerignore
+.DS_Store

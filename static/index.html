@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Mask - 数据脱敏与加密服务</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-inner">
+                <div class="logo">
+                    <span class="logo-icon">🛡️</span>
+                    <span class="logo-text">Privacy Mask</span>
+                </div>
+                <div class="header-actions">
+                    <button id="themeToggle" class="btn btn-icon" title="切换主题">
+                        <span id="themeIcon">🌙</span>
+                    </button>
+                    <span id="serverStatus" class="status-indicator status-connecting">
+                        <span class="status-dot"></span>
+                        <span class="status-text">连接中...</span>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <nav class="tab-nav">
+            <div class="tab-container">
+                <button class="tab-btn active" data-tab="mask">
+                    <span class="tab-icon">🔒</span>
+                    <span class="tab-text">脱敏操作</span>
+                </button>
+                <button class="tab-btn" data-tab="crypto">
+                    <span class="tab-icon">🔐</span>
+                    <span class="tab-text">加密/解密</span>
+                </button>
+                <button class="tab-btn" data-tab="batch">
+                    <span class="tab-icon">📦</span>
+                    <span class="tab-text">批量处理</span>
+                </button>
+                <button class="tab-btn" data-tab="keys">
+                    <span class="tab-icon">🗝️</span>
+                    <span class="tab-text">密钥管理</span>
+                </button>
+                <button class="tab-btn" data-tab="logs">
+                    <span class="tab-icon">📋</span>
+                    <span class="tab-text">操作日志</span>
+                </button>
+                <button class="tab-btn" data-tab="health">
+                    <span class="tab-icon">❤️</span>
+                    <span class="tab-text">健康检查</span>
+                </button>
+                <button class="tab-btn" data-tab="api">
+                    <span class="tab-icon">📖</span>
+                    <span class="tab-text">API 文档</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <!-- 脱敏操作 -->
+            <section id="tab-mask" class="tab-content active">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>数据脱敏</h2>
+                        <p class="panel-desc">对手机号、身份证、邮箱、银行卡号等敏感字段进行脱敏处理</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>输入文本</label>
+                                <textarea id="maskInput" placeholder="请输入需要脱敏的文本，每行一条记录。格式：列名1,列名2,...&#10;值1,值2,..." rows="6"></textarea>
+                                <small class="form-hint">第一行为列名，后续行为数据行</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>脱敏规则</label>
+                                <div id="maskRules" class="mask-rules-list">
+                                    <div class="rule-item" data-mask="phone">
+                                        <span class="rule-name">手机号</span>
+                                        <span class="rule-desc">如 138****1234</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="idcard">
+                                        <span class="rule-name">身份证号</span>
+                                        <span class="rule-desc">如 110***********1234</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="email">
+                                        <span class="rule-name">邮箱</span>
+                                        <span class="rule-desc">如 t***@example.com</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="bankcard">
+                                        <span class="rule-name">银行卡号</span>
+                                        <span class="rule-desc">如 6222********1234</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="name">
+                                        <span class="rule-name">姓名</span>
+                                        <span class="rule-desc">如 张*</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="address">
+                                        <span class="rule-name">地址</span>
+                                        <span class="rule-desc">如 北京市****</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="ip">
+                                        <span class="rule-name">IP地址</span>
+                                        <span class="rule-desc">如 192.168.*.*</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="password">
+                                        <span class="rule-name">密码</span>
+                                        <span class="rule-desc">如 ********</span>
+                                    </div>
+                                    <div class="rule-item" data-mask="generic">
+                                        <span class="rule-name">通用</span>
+                                        <span class="rule-desc">如 a**z</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button id="btnMask" class="btn btn-primary">执行脱敏</button>
+                            <button id="btnMaskClear" class="btn btn-secondary">清空</button>
+                        </div>
+                        <div id="maskResult" class="result-panel hidden">
+                            <div class="result-header">
+                                <h3>脱敏结果</h3>
+                                <div class="result-stats" id="maskStats"></div>
+                            </div>
+                            <div class="result-body" id="maskResultBody"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 加密/解密 -->
+            <section id="tab-crypto" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>加密 / 解密</h2>
+                        <p class="panel-desc">使用 AES 对称加密对敏感数据进行加密和解密</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>操作类型</label>
+                                <div class="radio-group">
+                                    <label class="radio-label">
+                                        <input type="radio" name="cryptoOp" value="encrypt" checked>
+                                        <span>加密</span>
+                                    </label>
+                                    <label class="radio-label">
+                                        <input type="radio" name="cryptoOp" value="decrypt">
+                                        <span>解密</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label id="cryptoInputLabel">明文</label>
+                                <textarea id="cryptoInput" placeholder="请输入要加密的明文内容" rows="4"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>选择密钥</label>
+                                <select id="keySelect">
+                                    <option value="">加载中...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>加密算法</label>
+                                <select id="algorithmSelect">
+                                    <option value="">默认</option>
+                                    <option value="aes-256-gcm">AES-256-GCM</option>
+                                    <option value="aes-256-cbc">AES-256-CBC</option>
+                                    <option value="aes-128-gcm">AES-128-GCM</option>
+                                    <option value="aes-128-cbc">AES-128-CBC</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button id="btnCrypto" class="btn btn-primary">执行</button>
+                            <button id="btnCryptoClear" class="btn btn-secondary">清空</button>
+                        </div>
+                        <div id="cryptoResult" class="result-panel hidden">
+                            <div class="result-header">
+                                <h3 id="cryptoResultTitle">加密结果</h3>
+                            </div>
+                            <div class="result-body" id="cryptoResultBody"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 批量处理 -->
+            <section id="tab-batch" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>批量处理</h2>
+                        <p class="panel-desc">上传 CSV/JSON 文件，指定脱敏或加密列，批量处理后下载</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="batch-steps">
+                            <div class="step active" data-step="1">
+                                <span class="step-num">1</span>
+                                <span class="step-label">上传文件</span>
+                            </div>
+                            <div class="step-line"></div>
+                            <div class="step" data-step="2">
+                                <span class="step-num">2</span>
+                                <span class="step-label">配置映射</span>
+                            </div>
+                            <div class="step-line"></div>
+                            <div class="step" data-step="3">
+                                <span class="step-num">3</span>
+                                <span class="step-label">执行处理</span>
+                            </div>
+                            <div class="step-line"></div>
+                            <div class="step" data-step="4">
+                                <span class="step-num">4</span>
+                                <span class="step-label">下载结果</span>
+                            </div>
+                        </div>
+
+                        <div id="batchStep1" class="batch-step-content">
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-icon">📁</div>
+                                <p class="upload-text">点击或拖拽文件到此处上传</p>
+                                <p class="upload-hint">支持 CSV / JSON 格式，最大 100MB</p>
+                                <input type="file" id="fileInput" accept=".csv,.json" hidden>
+                            </div>
+                            <div id="fileInfo" class="file-info hidden">
+                                <div class="file-info-item">
+                                    <span class="file-info-label">文件名:</span>
+                                    <span id="fileName" class="file-info-value"></span>
+                                </div>
+                                <div class="file-info-item">
+                                    <span class="file-info-label">大小:</span>
+                                    <span id="fileSize" class="file-info-value"></span>
+                                </div>
+                                <div class="file-info-item">
+                                    <span class="file-info-label">格式:</span>
+                                    <span id="fileFormat" class="file-info-value"></span>
+                                </div>
+                                <div class="file-info-item">
+                                    <span class="file-info-label">行数:</span>
+                                    <span id="fileRows" class="file-info-value"></span>
+                                </div>
+                                <div class="file-info-item">
+                                    <span class="file-info-label">列:</span>
+                                    <span id="fileColumns" class="file-info-value"></span>
+                                </div>
+                                <button id="btnPreview" class="btn btn-secondary">预览前 10 行</button>
+                                <button id="btnNextStep2" class="btn btn-primary">下一步：配置映射</button>
+                            </div>
+                        </div>
+
+                        <div id="batchStep2" class="batch-step-content hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>操作类型</label>
+                                    <select id="batchOpType">
+                                        <option value="mask">脱敏</option>
+                                        <option value="encrypt">加密</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>输出格式</label>
+                                    <select id="batchOutputFormat">
+                                        <option value="">保持原格式</option>
+                                        <option value="csv">CSV</option>
+                                        <option value="json">JSON</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>配置列映射</label>
+                                    <div id="columnMappings" class="column-mappings"></div>
+                                    <button id="btnAddMapping" class="btn btn-sm btn-secondary">+ 添加映射</button>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button id="btnBackStep1" class="btn btn-secondary">上一步</button>
+                                <button id="btnNextStep3" class="btn btn-primary">下一步：执行处理</button>
+                            </div>
+                        </div>
+
+                        <div id="batchStep3" class="batch-step-content hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>跳过错误行</label>
+                                    <label class="switch">
+                                        <input type="checkbox" id="skipError">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button id="btnBackStep2" class="btn btn-secondary">上一步</button>
+                                <button id="btnStartProcess" class="btn btn-primary">开始处理</button>
+                            </div>
+                        </div>
+
+                        <div id="batchStep4" class="batch-step-content hidden">
+                            <div id="jobStatus" class="job-status"></div>
+                            <div id="jobProgress" class="progress-bar-container hidden">
+                                <div class="progress-bar">
+                                    <div id="progressFill" class="progress-fill"></div>
+                                </div>
+                                <span id="progressText" class="progress-text">0%</span>
+                            </div>
+                            <div id="jobResult" class="job-result hidden">
+                                <h3>处理完成</h3>
+                                <div id="jobStats" class="job-stats"></div>
+                                <div class="form-actions">
+                                    <button id="btnDownload" class="btn btn-primary">下载结果文件</button>
+                                    <button id="btnBatchReset" class="btn btn-secondary">重新开始</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="filePreview" class="file-preview hidden">
+                            <h3>文件预览</h3>
+                            <div class="table-container">
+                                <table id="previewTable" class="data-table"></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 密钥管理 -->
+            <section id="tab-keys" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>密钥管理</h2>
+                        <p class="panel-desc">管理加密密钥：生成、查看、轮换、删除</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-row">
+                            <button id="btnGenerateKey" class="btn btn-primary">生成新密钥</button>
+                            <button id="btnRefreshKeys" class="btn btn-secondary">刷新列表</button>
+                        </div>
+                        <div id="keyForm" class="key-form hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>算法</label>
+                                    <select id="keyAlgorithm">
+                                        <option value="aes-256-gcm">AES-256-GCM</option>
+                                        <option value="aes-256-cbc">AES-256-CBC</option>
+                                        <option value="aes-128-gcm">AES-128-GCM</option>
+                                        <option value="aes-128-cbc">AES-128-CBC</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>描述</label>
+                                    <input type="text" id="keyDesc" placeholder="密钥描述（可选）">
+                                </div>
+                                <div class="form-group">
+                                    <label>标签</label>
+                                    <input type="text" id="keyTag" placeholder="标签（可选）">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button id="btnKeySubmit" class="btn btn-primary">确认生成</button>
+                                <button id="btnKeyCancel" class="btn btn-secondary">取消</button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table" id="keyTable">
+                                <thead>
+                                    <tr>
+                                        <th>密钥 ID</th>
+                                        <th>算法</th>
+                                        <th>描述</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="keyTableBody">
+                                    <tr><td colspan="6" class="empty-row">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 操作日志 -->
+            <section id="tab-logs" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>操作日志</h2>
+                        <p class="panel-desc">查看所有脱敏、加密、批量处理等操作记录</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="filter-row">
+                            <div class="form-group">
+                                <label>操作类型</label>
+                                <select id="logFilterType">
+                                    <option value="">全部</option>
+                                    <option value="mask">脱敏</option>
+                                    <option value="encrypt">加密</option>
+                                    <option value="decrypt">解密</option>
+                                    <option value="batch">批量处理</option>
+                                    <option value="key_gen">密钥生成</option>
+                                    <option value="key_rotate">密钥轮换</option>
+                                    <option value="key_delete">密钥删除</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>状态</label>
+                                <select id="logFilterStatus">
+                                    <option value="">全部</option>
+                                    <option value="success">成功</option>
+                                    <option value="failed">失败</option>
+                                    <option value="partial">部分成功</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>每页</label>
+                                <select id="logPageSize">
+                                    <option value="10">10</option>
+                                    <option value="20" selected>20</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button id="btnSearchLogs" class="btn btn-primary">查询</button>
+                            </div>
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button id="btnExportLogs" class="btn btn-secondary">导出日志</button>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table" id="logTable">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>操作</th>
+                                        <th>操作类型</th>
+                                        <th>状态</th>
+                                        <th>记录数</th>
+                                        <th>耗时</th>
+                                        <th>详情</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logTableBody">
+                                    <tr><td colspan="7" class="empty-row">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="logPagination"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 健康检查 -->
+            <section id="tab-health" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>健康检查</h2>
+                        <p class="panel-desc">查看系统运行状态和健康信息</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-actions">
+                            <button id="btnHealthCheck" class="btn btn-primary">刷新健康状态</button>
+                            <button id="btnReadyCheck" class="btn btn-secondary">就绪检查</button>
+                        </div>
+                        <div class="health-grid">
+                            <div class="health-card">
+                                <div class="health-card-icon" id="healthIcon">💚</div>
+                                <div class="health-card-content">
+                                    <h3 id="healthStatus">检查中...</h3>
+                                    <p id="healthDetail">点击按钮获取服务状态</p>
+                                </div>
+                            </div>
+                            <div class="health-card">
+                                <div class="health-card-icon">⏱️</div>
+                                <div class="health-card-content">
+                                    <h3>运行时长</h3>
+                                    <p id="healthUptime">-</p>
+                                </div>
+                            </div>
+                            <div class="health-card">
+                                <div class="health-card-icon">🔐</div>
+                                <div class="health-card-content">
+                                    <h3>加密状态</h3>
+                                    <p id="healthEncryption">-</p>
+                                </div>
+                            </div>
+                            <div class="health-card">
+                                <div class="health-card-icon">💾</div>
+                                <div class="health-card-content">
+                                    <h3>存储状态</h3>
+                                    <p id="healthStorage">-</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="health-details" id="healthDetails"></div>
+                        <div class="ready-result" id="readyResult"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- API 文档 -->
+            <section id="tab-api" class="tab-content">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>API 文档</h2>
+                        <p class="panel-desc">Privacy Mask 服务 RESTful API 接口文档</p>
+                    </div>
+                    <div class="panel-body">
+                        <div class="api-section">
+                            <h3>基础路径: <code>/api/v1</code></h3>
+                        </div>
+                        <div class="api-docs" id="apiDocs">
+                            <div class="api-category">
+                                <h4>🔒 脱敏服务</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/mask</span>
+                                    <span class="desc">执行数据脱敏</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/mask/batch</span>
+                                    <span class="desc">批量脱敏</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/mask/rules</span>
+                                    <span class="desc">获取脱敏规则列表</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/mask/rules</span>
+                                    <span class="desc">创建自定义脱敏规则</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-put">PUT</span>
+                                    <span class="path">/api/v1/mask/rules/{id}</span>
+                                    <span class="desc">更新脱敏规则</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-delete">DELETE</span>
+                                    <span class="path">/api/v1/mask/rules/{id}</span>
+                                    <span class="desc">删除脱敏规则</span>
+                                </div>
+                            </div>
+                            <div class="api-category">
+                                <h4>🔐 加密/解密服务</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/crypto/encrypt</span>
+                                    <span class="desc">加密数据</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/crypto/decrypt</span>
+                                    <span class="desc">解密数据</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/crypto/keys</span>
+                                    <span class="desc">生成新密钥</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/crypto/keys</span>
+                                    <span class="desc">获取密钥列表</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/crypto/keys/{id}</span>
+                                    <span class="desc">获取密钥详情</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-put">PUT</span>
+                                    <span class="path">/api/v1/crypto/keys/{id}/rotate</span>
+                                    <span class="desc">轮换密钥</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-delete">DELETE</span>
+                                    <span class="path">/api/v1/crypto/keys/{id}</span>
+                                    <span class="desc">删除密钥</span>
+                                </div>
+                            </div>
+                            <div class="api-category">
+                                <h4>📦 批量处理服务</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/batch/upload</span>
+                                    <span class="desc">上传文件</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/batch/process</span>
+                                    <span class="desc">处理文件</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/batch/jobs</span>
+                                    <span class="desc">获取任务列表</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/batch/jobs/{id}</span>
+                                    <span class="desc">获取任务状态</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/batch/jobs/{id}/cancel</span>
+                                    <span class="desc">取消任务</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/batch/files/{id}/preview</span>
+                                    <span class="desc">预览文件</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/batch/files/{id}/download</span>
+                                    <span class="desc">下载处理后文件</span>
+                                </div>
+                            </div>
+                            <div class="api-category">
+                                <h4>📋 日志服务</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/logs</span>
+                                    <span class="desc">查询操作日志</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/logs/{id}</span>
+                                    <span class="desc">获取日志详情</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/logs/statistics</span>
+                                    <span class="desc">获取日志统计</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-delete">DELETE</span>
+                                    <span class="path">/api/v1/logs/{id}</span>
+                                    <span class="desc">删除日志</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/logs/export</span>
+                                    <span class="desc">导出日志</span>
+                                </div>
+                            </div>
+                            <div class="api-category">
+                                <h4>❤️ 健康检查</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/health</span>
+                                    <span class="desc">健康检查</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-get">GET</span>
+                                    <span class="path">/api/v1/health/ready</span>
+                                    <span class="desc">就绪检查</span>
+                                </div>
+                            </div>
+                            <div class="api-category">
+                                <h4>🔍 字段检测</h4>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/fields/detect</span>
+                                    <span class="desc">检测字段类型</span>
+                                </div>
+                                <div class="api-endpoint">
+                                    <span class="method method-post">POST</span>
+                                    <span class="path">/api/v1/fields/validate</span>
+                                    <span class="desc">验证字段映射</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div id="toastContainer" class="toast-container"></div>
+
+        <div id="modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">提示</h3>
+                    <button class="modal-close" id="modalClose">&times;</button>
+                </div>
+                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer" id="modalFooter"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
